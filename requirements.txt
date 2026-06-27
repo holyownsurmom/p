@@ -1,0 +1,250 @@
+PREMIUM ALTS — Minecraft Account Shop
+======================================
+Setup Requirements (any hosting provider)
+======================================
+
+═══════════════════════════════════════════
+1. SERVER REQUIREMENTS
+═══════════════════════════════════════════
+
+  Minimum:
+  [ ] 1 CPU core
+  [ ] 1 GB RAM
+  [ ] 10 GB SSD storage
+  [ ] Node.js 20+ (LTS recommended: 22.x)
+  [ ] npm 10+
+  [ ] Git
+
+  Database:
+  [ ] PostgreSQL 14+ (required)
+      Or use a cloud PostgreSQL provider:
+      - Neon (free tier, 0.5GB) → neon.tech
+      - Supabase (free tier, 500MB) → supabase.com
+      - Railway (free tier) → railway.app
+      - Aiven (free tier) → aiven.io
+
+  Domain & SSL:
+  [ ] A domain name
+  [ ] SSL certificate (Let's Encrypt or Cloudflare)
+
+═══════════════════════════════════════════
+2. ENVIRONMENT VARIABLES
+═══════════════════════════════════════════
+  Copy .env.example → .env and fill every value:
+
+  REQUIRED:
+  ┌─────────────────────┬────────────────────────────────────┐
+  │ DATABASE_URL        │ PostgreSQL connection string       │
+  │                     │ postgresql://user:pass@host:5432/db│
+  │ JWT_SECRET          │ openssl rand -base64 32           │
+  │ LTC_ADDRESS         │ Your Litecoin wallet address       │
+  │ SMTP_HOST           │ SMTP server (e.g. smtp.gmail.com) │
+  │ SMTP_PORT           │ Usually 587                        │
+  │ SMTP_USER           │ SMTP username                      │
+  │ SMTP_PASS           │ SMTP password                      │
+  │ SMTP_FROM           │ "Name <email>"                     │
+  └─────────────────────┴────────────────────────────────────┘
+
+  OPTIONAL:
+  ┌─────────────────────┬────────────────────────────────────┐
+  │ BLOCKCYPHER_TOKEN   │ Higher BlockCypher API rate limits│
+  │ BLOCKCYPHER_        │ Webhook verification secret       │
+  │   WEBHOOK_SECRET    │                                    │
+  │ COINGECKO_API_KEY   │ Higher CoinGecko API rate limits  │
+  └─────────────────────┴────────────────────────────────────┘
+
+═══════════════════════════════════════════
+3. SETUP STEPS (any host)
+═══════════════════════════════════════════
+
+  STEP 1 — Clone the repository
+  ─────────────────────────────────────────
+  git clone <repo-url>
+  cd altsshop
+
+  STEP 2 — Install dependencies
+  ─────────────────────────────────────────
+  npm install
+
+  STEP 3 — Configure environment
+  ─────────────────────────────────────────
+  cp .env.example .env
+  nano .env   # Fill in all values
+
+  STEP 4 — Build database
+  ─────────────────────────────────────────
+  npx prisma generate
+  npx prisma db push
+
+  STEP 5 — Seed sample data (optional)
+  ─────────────────────────────────────────
+  npx tsx prisma/seed.ts
+
+  STEP 6 — Build the app
+  ─────────────────────────────────────────
+  npm run build
+
+  STEP 7 — Start the server
+  ─────────────────────────────────────────
+  npm start   # Runs on http://localhost:3000
+
+═══════════════════════════════════════════
+4. PRODUCTION DEPLOYMENT (VPS)
+═══════════════════════════════════════════
+
+  Option A — PM2 (recommended for VPS/Dedicated):
+  ─────────────────────────────────────────
+  npm install -g pm2
+  pm2 start start.js --name "altsshop"
+  pm2 save
+  pm2 startup   # Auto-restart on reboot
+
+  Option B — Docker:
+  ─────────────────────────────────────────
+  # docker build -t altsshop .
+  # docker run -d -p 3000:3000 --env-file .env altsshop
+
+  Option C — systemd service:
+  ─────────────────────────────────────────
+  # /etc/systemd/system/altsshop.service
+  [Unit]
+  Description=Premium Alts Shop
+  After=network.target
+
+  [Service]
+  Type=simple
+  User=node
+  WorkingDirectory=/path/to/altsshop
+  ExecStart=/usr/bin/node /path/to/altsshop/node_modules/.bin/next start
+  Restart=always
+  Environment=NODE_ENV=production
+
+  [Install]
+  WantedBy=multi-user.target
+
+  ─────────────────────────────────────────
+  systemctl daemon-reload
+  systemctl enable altsshop
+  systemctl start altsshop
+
+═══════════════════════════════════════════
+5. REVERSE PROXY (for custom domain)
+═══════════════════════════════════════════
+
+  Option A — Nginx:
+  ─────────────────────────────────────────
+  server {
+      listen 80;
+      server_name yourdomain.com;
+
+      location / {
+          proxy_pass http://localhost:3000;
+          proxy_http_version 1.1;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection 'upgrade';
+          proxy_set_header Host $host;
+          proxy_cache_bypass $http_upgrade;
+      }
+  }
+
+  Option B — Caddy (automatic SSL):
+  ─────────────────────────────────────────
+  yourdomain.com {
+      reverse_proxy localhost:3000
+  }
+
+═══════════════════════════════════════════
+6. ONE-CLICK DEPLOY OPTIONS
+═══════════════════════════════════════════
+
+  Vercel (easiest):
+  ─────────────────────────────────────────
+  - Push to GitHub
+  - Import repo in Vercel dashboard
+  - Add env vars in Settings → Environment Variables
+  - Set DATABASE_URL to Vercel Postgres or Neon
+  - Deploy
+
+  Railway:
+  ─────────────────────────────────────────
+  - Push to GitHub
+  - Import in Railway
+  - Set DATABASE_URL to Railway PostgreSQL plugin
+  - Add other env vars
+  - Build command: npm run build
+  - Start command: npm start
+
+  Fly.io:
+  ─────────────────────────────────────────
+  - Install flyctl
+  - fly launch
+  - fly secrets set DATABASE_URL=... JWT_SECRET=...
+  - fly deploy
+
+═══════════════════════════════════════════
+7. POST-SETUP CHECKS
+═══════════════════════════════════════════
+
+  [ ] Site loads at your domain/IP
+  [ ] Marketplace shows accounts
+  [ ] Click account card → detail modal opens
+  [ ] Click Buy → PaymentModal opens
+  [ ] QR code loads for LTC address
+  [ ] Admin login: admin@altsshop.com / admin123
+  [ ] Admin /accounts page: add/delete accounts
+  [ ] Register a new user account
+  [ ] USD and EUR prices display on cards
+  [ ] Search/filter/sort works
+  [ ] Mobile responsive (test on phone)
+  [ ] SSL certificate active (HTTPS)
+  [ ] Logs show no errors
+
+═══════════════════════════════════════════
+8. ADDING ACCOUNTS (for shop staff)
+═══════════════════════════════════════════
+
+  Via Admin Panel (easiest):
+  1. Login as admin → Admin → Accounts
+  2. Click "Add Account"
+  3. Fill: username, UUID, email, password, rank, price (LTC)
+  4. Description: account age, capes, achievements (optional)
+  5. Submit — appears on marketplace immediately
+
+  Via Seed Script (bulk import):
+  1. Edit prisma/seed.ts → add to ACCOUNTS array
+  2. Run: npx tsx prisma/seed.ts
+
+═══════════════════════════════════════════
+9. MAINTENANCE
+═══════════════════════════════════════════
+
+  Update the app:
+    git pull
+    npm install
+    npx prisma generate
+    npm run build
+    pm2 restart altsshop
+
+  View logs:
+    pm2 logs altsshop
+
+  Backup database:
+    pg_dump DATABASE_URL > backup.sql
+
+  Restore database:
+    psql DATABASE_URL < backup.sql
+
+═══════════════════════════════════════════
+10. KEY FILES
+═══════════════════════════════════════════
+
+  .env                          → All secrets and config
+  prisma/schema.prisma          → Database structure
+  prisma/seed.ts                → Sample account data
+  src/lib/services/blockcypher  → LTC payment processing
+  src/lib/services/email.ts     → Automated email delivery
+  src/lib/services/coingecko.ts → Live USD/EUR price feed
+  src/components/AccountCard    → Marketplace card display
+  src/components/PaymentModal   → Payment flow UI
+  src/app/api/payment/webhook   → Payment confirmation endpoint
+  start.js                      → PM2 entry point
